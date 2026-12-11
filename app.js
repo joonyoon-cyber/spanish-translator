@@ -35,7 +35,7 @@
   const autoSpeakEl = $("autoSpeak");
   const esLocaleEl = $("esLocale");
   const rateEl = $("rate");
-  const langChecks = Array.from(document.querySelectorAll(".lang-toggles input"));
+  const langModeEl = $("langMode");
   const micsEl = $("mics");
   const composer = $("composer");
   const textEl = $("text");
@@ -329,71 +329,107 @@
     micButtons[lang] = b;
   });
 
+  let stopRequested = false;
+
   function stopListening() {
+    stopRequested = true;
     if (recognizer) {
       try { recognizer.stop(); } catch (_) { /* ignore */ }
     }
   }
 
+  // Keeps listening until the same mic button is tapped again. Browsers end a
+  // recognition session on their own after pauses, so we quietly start a new
+  // session each time that happens and keep the text heard so far.
   function startListening(lang) {
     const L = LANGS[lang];
     const mic = micButtons[lang];
     if (synth) synth.cancel(); // don't let the app hear itself
-    const rec = new Recognition();
-    rec.lang = L.locale();
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
 
-    let finalText = "";
-    let interimText = "";
-    recognizer = rec;
+    let committed = "";   // text from earlier (auto-restarted) sessions
+    let sessionText = ""; // text from the current session
+    let quickEnds = 0;    // sessions that died immediately (to avoid a restart loop)
+    let fatal = false;
+    stopRequested = false;
     activeMic = lang;
     mic.classList.add("listening");
     mic.querySelector(".mic-label").textContent = L.listening;
     ORDER.forEach((l) => { if (l !== lang) micButtons[l].disabled = true; });
     setStatus(L.listeningStatus);
 
-    rec.onresult = (e) => {
-      interimText = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else interimText += r[0].transcript;
-      }
-      setStatus("“" + (finalText + interimText).trim() + "”");
-    };
+    const joined = () => (committed + " " + sessionText).replace(/\s+/g, " ").trim();
 
-    rec.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        setStatus("Microphone permission was blocked. Allow mic access in your browser settings.");
-      } else if (e.error === "no-speech") {
-        setStatus(L.heardNothing);
-      } else if (e.error === "language-not-supported") {
-        setStatus("Voice input for " + L.name + " isn't supported in this browser.");
-      } else if (e.error !== "aborted") {
-        setStatus("Speech error: " + e.error);
-      }
-    };
-
-    rec.onend = () => {
+    function finish() {
       mic.classList.remove("listening");
       mic.querySelector(".mic-label").textContent = L.speak;
       ORDER.forEach((l) => { micButtons[l].disabled = false; });
       recognizer = null;
       activeMic = null;
-      const text = (finalText || interimText).trim();
+      const text = joined();
       if (text) {
         setStatus("");
         handleInput(text, lang);
+      } else if (!fatal) {
+        setStatus(L.heardNothing);
       }
-    };
+    }
+
+    function session() {
+      const rec = new Recognition();
+      rec.lang = L.locale();
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+      recognizer = rec;
+      sessionText = "";
+      const startedAt = Date.now();
+
+      rec.onresult = (e) => {
+        // Rebuild this session's text from all its results (avoids duplicates).
+        let t = "";
+        for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + " ";
+        sessionText = t;
+        setStatus("“" + joined() + "”");
+      };
+
+      rec.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          fatal = true;
+          setStatus("Microphone permission was blocked. Allow mic access in your browser settings.");
+        } else if (e.error === "language-not-supported") {
+          fatal = true;
+          setStatus("Voice input for " + L.name + " isn't supported in this browser.");
+        } else if (e.error === "audio-capture") {
+          fatal = true;
+          setStatus("No microphone found.");
+        }
+        // "no-speech", "network", "aborted": just keep listening (handled in onend).
+      };
+
+      rec.onend = () => {
+        committed = joined();
+        sessionText = "";
+        quickEnds = Date.now() - startedAt < 1000 ? quickEnds + 1 : 0;
+        if (stopRequested || fatal || quickEnds >= 5) {
+          finish();
+          return;
+        }
+        try {
+          session();
+        } catch (err) {
+          console.error(err);
+          finish();
+        }
+      };
+
+      rec.start();
+    }
 
     try {
-      rec.start();
+      session();
     } catch (err) {
       console.error(err);
-      rec.onend();
+      finish();
     }
   }
 
@@ -401,9 +437,9 @@
     setStatus("Voice input isn't supported in this browser — try Chrome or Safari. Typing still works.");
   }
 
-  // ---------- Language on/off ----------
+  // ---------- Which languages are in use ----------
   function applyActive() {
-    langChecks.forEach((c) => { c.checked = active.has(c.dataset.lang); });
+    langModeEl.value = activeList().join(",");
     ORDER.forEach((l) => {
       micButtons[l].hidden = !active.has(l);
       typeButtons[l].hidden = !active.has(l);
@@ -412,20 +448,12 @@
     setTypingLang(typingLang);
   }
 
-  langChecks.forEach((c) => c.addEventListener("change", () => {
-    const lang = c.dataset.lang;
-    if (c.checked) active.add(lang);
-    else if (active.size <= 2) {
-      c.checked = true;
-      setStatus("At least two languages must be on.");
-      return;
-    } else {
-      if (activeMic === lang) stopListening();
-      active.delete(lang);
-    }
+  langModeEl.addEventListener("change", () => {
+    active = new Set(langModeEl.value.split(","));
+    if (activeMic && !active.has(activeMic)) stopListening();
     setStatus("");
     applyActive();
-  }));
+  });
 
   applyActive();
 

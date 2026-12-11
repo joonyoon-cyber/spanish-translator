@@ -39,21 +39,14 @@ body {
 }
 .topbar h1 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 700; }
 .settings { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.85rem; align-items: center; }
-.settings .toggle, .settings .select, .lang-toggles { display: flex; align-items: center; gap: 6px; }
+.settings .toggle, .settings .select { display: flex; align-items: center; gap: 6px; }
 .settings select {
   font: inherit; border-radius: 8px; border: 0; padding: 3px 6px;
   background: rgba(255,255,255,.9); color: var(--ink);
 }
 .settings .toggle input { width: 18px; height: 18px; accent-color: #fff; }
 
-.chip { position: relative; cursor: pointer; }
-.chip input { position: absolute; opacity: 0; pointer-events: none; }
-.chip span {
-  display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700;
-  border: 1.5px solid rgba(255,255,255,.7); color: rgba(255,255,255,.8);
-}
-.chip input:checked + span { background: #fff; color: var(--brand); border-color: #fff; }
-.chip input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.settings .mode select { font-weight: 700; padding: 5px 8px; }
 
 main {
   flex: 1;

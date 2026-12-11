@@ -4,10 +4,11 @@ A simple web app for talking with coworkers at a restaurant in **English, Spanis
 Every direction works (EN↔ES, EN↔KO, ES↔KO).
 
 - **Mic buttons:** tap **Speak** (English), **Hablar** (Español) or **말하기** (한국어) and talk.
-  What you say is translated into the other languages that are turned on, and read aloud.
+  It keeps listening, even through pauses, until you **tap the same button again**. Then what you said
+  is translated into the other languages in use and read aloud.
 - **Typing:** pick the language you're typing in (English / Español / 한국어), type, press Translate.
-- **Languages EN / ES / KO toggles** (top bar): turn one off to use the app as a two-language
-  translator (e.g. only English ↔ Korean). At least two stay on.
+- **Translate between** (top bar): choose all three languages, or just one pair
+  (English ⇄ Español, English ⇄ 한국어, Español ⇄ 한국어).
 - Tap the speaker button next to any translation to hear it again.
 - **Quick phrases:** choose the language to browse the phrases in (**Phrases in**) and the language to
   translate to and say out loud (**Translate & say in**). Tap a phrase to show and speak it. The phrases come
