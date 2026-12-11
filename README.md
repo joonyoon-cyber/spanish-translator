@@ -1,11 +1,15 @@
-# Restaurant Translator · English ⇄ Español
+# Restaurant Translator · English · Español · 한국어
 
-A simple web app for talking with Spanish-speaking coworkers at a restaurant.
+A simple web app for talking with coworkers at a restaurant in **English, Spanish and Korean**.
+Every direction works (EN↔ES, EN↔KO, ES↔KO).
 
-- **English side:** speak or type in English → see it in Spanish, optionally read aloud.
-- **Spanish side:** staff speak or type in Spanish → see it in English, optionally read aloud.
-- Tap the speaker button on any message to hear it again.
-- **Quick phrases** for common restaurant situations (allergies, orders, cleaning, schedules).
+- **Mic buttons:** tap **Speak** (English), **Hablar** (Español) or **말하기** (한국어) and talk.
+  What you say is translated into the other languages that are turned on, and read aloud.
+- **Typing:** pick the language you're typing in (English / Español / 한국어), type, press Translate.
+- **Languages EN / ES / KO toggles** (top bar): turn one off to use the app as a two-language
+  translator (e.g. only English ↔ Korean). At least two stay on.
+- Tap the speaker button next to any translation to hear it again.
+- **Quick phrases** (in English) for common restaurant situations (allergies, orders, cleaning, schedules).
 - Settings: auto read-aloud on/off, Spanish accent (México / EE. UU. / España), and speaking speed.
 
 ## Use it

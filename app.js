@@ -1,6 +1,32 @@
 (() => {
   "use strict";
 
+  // ---------- Languages ----------
+  const LANGS = {
+    en: {
+      name: "English", tag: "EN", locale: () => "en-US",
+      speak: "Speak", listening: "Listening… tap to stop", translate: "Translate",
+      placeholder: "Type in English…", translating: "Translating…",
+      heardNothing: "Didn't hear anything. Try again.", listeningStatus: "Listening in English…",
+      readAloud: "Read aloud",
+    },
+    es: {
+      name: "Español", tag: "ES", locale: () => esLocaleEl.value,
+      speak: "Hablar", listening: "Escuchando… toque para parar", translate: "Traducir",
+      placeholder: "Escriba en español…", translating: "Traduciendo…",
+      heardNothing: "No se escuchó nada. Intente otra vez.", listeningStatus: "Escuchando en español…",
+      readAloud: "Leer en voz alta",
+    },
+    ko: {
+      name: "한국어", tag: "KO", locale: () => "ko-KR",
+      speak: "말하기", listening: "듣는 중… 눌러서 중지", translate: "번역",
+      placeholder: "한국어로 입력하세요…", translating: "번역 중…",
+      heardNothing: "아무 소리도 들리지 않았어요. 다시 시도하세요.", listeningStatus: "한국어로 듣는 중…",
+      readAloud: "소리 내어 읽기",
+    },
+  };
+  const ORDER = ["en", "es", "ko"];
+
   // ---------- Elements ----------
   const $ = (id) => document.getElementById(id);
   const conversation = $("conversation");
@@ -9,12 +35,15 @@
   const autoSpeakEl = $("autoSpeak");
   const esLocaleEl = $("esLocale");
   const rateEl = $("rate");
+  const langChecks = Array.from(document.querySelectorAll(".lang-toggles input"));
+  const micsEl = $("mics");
+  const composer = $("composer");
+  const textEl = $("text");
+  const sendBtn = $("sendBtn");
+  const typeLangsEl = $("typeLangs");
 
-  const SIDES = {
-    en: { form: $("enForm"), text: $("enText"), mic: $("enMic"), from: "en", to: "es" },
-    es: { form: $("esForm"), text: $("esText"), mic: $("esMic"), from: "es", to: "en" },
-  };
-
+  const MIC_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>';
   const SPEAKER_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z"/></svg>';
 
@@ -42,27 +71,38 @@
     "Great job today!",
   ];
 
-  // ---------- Settings (persisted) ----------
-  const SETTINGS_KEY = "translator.settings.v1";
+  // ---------- State & settings ----------
+  const SETTINGS_KEY = "translator.settings.v2";
+  let active = new Set(ORDER);
+  let typingLang = "en";
+
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
     if (typeof saved.autoSpeak === "boolean") autoSpeakEl.checked = saved.autoSpeak;
     if (saved.esLocale) esLocaleEl.value = saved.esLocale;
     if (saved.rate) rateEl.value = saved.rate;
+    if (Array.isArray(saved.active)) {
+      const a = saved.active.filter((l) => LANGS[l]);
+      if (a.length >= 2) active = new Set(a);
+    }
+    if (LANGS[saved.typingLang]) typingLang = saved.typingLang;
   } catch (_) { /* ignore */ }
+
   const saveSettings = () => {
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
         autoSpeak: autoSpeakEl.checked,
         esLocale: esLocaleEl.value,
         rate: rateEl.value,
+        active: Array.from(active),
+        typingLang,
       }));
     } catch (_) { /* ignore */ }
   };
   [autoSpeakEl, esLocaleEl, rateEl].forEach((el) => el.addEventListener("change", saveSettings));
 
-  const localeFor = (lang) => (lang === "es" ? esLocaleEl.value : "en-US");
-
+  const activeList = () => ORDER.filter((l) => active.has(l));
+  const targetsFor = (from) => activeList().filter((l) => l !== from);
   const setStatus = (msg) => { statusEl.textContent = msg || ""; };
 
   // ---------- Translation ----------
@@ -122,25 +162,25 @@
     const exact = voices.filter((v) => norm(v.lang) === want);
     const sameLang = voices.filter((v) => norm(v.lang).startsWith(base));
     const pool = exact.length ? exact : sameLang;
-    // Prefer higher-quality voices when available.
     return pool.find((v) => /premium|enhanced|natural|google/i.test(v.name)) ||
       pool.find((v) => v.localService) || pool[0] || null;
   }
 
-  let currentSpeakBtn = null;
-  function speak(text, lang, btn) {
+  // Queue an utterance. Pass interrupt=true to stop whatever is playing first.
+  function speak(text, lang, btn, interrupt) {
     if (!synth) { setStatus("Read-aloud is not supported in this browser."); return; }
-    synth.cancel();
-    if (currentSpeakBtn) currentSpeakBtn.classList.remove("speaking");
+    if (interrupt) {
+      synth.cancel();
+      document.querySelectorAll(".speak.speaking").forEach((b) => b.classList.remove("speaking"));
+    }
     const u = new SpeechSynthesisUtterance(text);
-    const locale = localeFor(lang);
+    const locale = LANGS[lang].locale();
     u.lang = locale;
     const v = pickVoice(locale);
     if (v) u.voice = v;
     u.rate = parseFloat(rateEl.value) || 1;
     if (btn) {
-      currentSpeakBtn = btn;
-      btn.classList.add("speaking");
+      u.onstart = () => btn.classList.add("speaking");
       const done = () => btn.classList.remove("speaking");
       u.onend = done;
       u.onerror = done;
@@ -150,82 +190,138 @@
 
   // iOS/Safari only allow speech after a user gesture: "unlock" on first tap.
   let speechUnlocked = false;
-  function unlockSpeech() {
+  document.addEventListener("pointerdown", () => {
     if (speechUnlocked || !synth) return;
     speechUnlocked = true;
     const u = new SpeechSynthesisUtterance(" ");
     u.volume = 0;
     synth.speak(u);
-  }
-  document.addEventListener("pointerdown", unlockSpeech, { once: false, capture: true });
+  }, { capture: true });
 
-  // ---------- Conversation UI ----------
-  function addMessage(original, from, to) {
-    emptyState.hidden = true;
-    const el = document.createElement("article");
-    el.className = "msg pending from-" + from;
-    el.innerHTML =
-      '<div class="label"></div><div class="original"></div>' +
-      '<div class="row"><div class="translated"></div>' +
-      '<button type="button" class="speak" hidden>' + SPEAKER_ICON + "</button></div>";
-    el.querySelector(".label").textContent = from === "en" ? "English → Español" : "Español → English";
-    const origEl = el.querySelector(".original");
-    origEl.textContent = original;
-    origEl.lang = from;
-    const trEl = el.querySelector(".translated");
-    trEl.textContent = from === "en" ? "Traduciendo…" : "Translating…";
-    trEl.lang = to;
-    conversation.appendChild(el);
-    el.scrollIntoView({ behavior: "smooth", block: "end" });
-    return el;
-  }
-
-  async function handleInput(text, side) {
+  // ---------- Conversation ----------
+  async function handleInput(text, from) {
     text = (text || "").trim();
     if (!text) return;
-    const { from, to } = SIDES[side];
-    const el = addMessage(text, from, to);
-    const trEl = el.querySelector(".translated");
-    const btn = el.querySelector(".speak");
-    try {
-      const out = await translate(text, from, to);
-      el.classList.remove("pending");
-      trEl.textContent = out;
-      btn.hidden = false;
-      btn.setAttribute("aria-label", to === "es" ? "Leer en voz alta" : "Read aloud");
-      btn.addEventListener("click", () => speak(out, to, btn));
-      if (autoSpeakEl.checked) speak(out, to, btn);
-      setStatus("");
-    } catch (err) {
-      console.error(err);
-      el.classList.remove("pending");
-      el.classList.add("error");
-      trEl.textContent = "Could not translate. Check your internet connection and try again. / No se pudo traducir.";
+    const targets = targetsFor(from);
+    if (!targets.length) return;
+
+    emptyState.hidden = true;
+    const card = document.createElement("article");
+    card.className = "msg l-" + from;
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = LANGS[from].name;
+    const orig = document.createElement("div");
+    orig.className = "original";
+    orig.lang = from;
+    orig.textContent = text;
+    card.append(label, orig);
+
+    const jobs = targets.map((to) => {
+      const row = document.createElement("div");
+      row.className = "tr pending l-" + to;
+      row.innerHTML = '<span class="tag"></span><div class="translated"></div>' +
+        '<button type="button" class="speak" hidden>' + SPEAKER_ICON + "</button>";
+      row.querySelector(".tag").textContent = LANGS[to].tag;
+      const out = row.querySelector(".translated");
+      out.lang = to;
+      out.textContent = LANGS[to].translating;
+      const btn = row.querySelector(".speak");
+      btn.setAttribute("aria-label", LANGS[to].readAloud);
+      card.appendChild(row);
+
+      return translate(text, from, to).then((result) => {
+        row.classList.remove("pending");
+        out.textContent = result;
+        btn.hidden = false;
+        btn.addEventListener("click", () => speak(result, to, btn, true));
+        return { result, to, btn };
+      }).catch((err) => {
+        console.error(err);
+        row.classList.remove("pending");
+        row.classList.add("error");
+        out.textContent = "Could not translate — check internet. / No se pudo traducir. / 번역할 수 없습니다.";
+        return null;
+      });
+    });
+
+    conversation.appendChild(card);
+    card.scrollIntoView({ behavior: "smooth", block: "end" });
+
+    const results = await Promise.all(jobs);
+    card.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (autoSpeakEl.checked) {
+      let first = true;
+      results.forEach((r) => {
+        if (!r) return;
+        speak(r.result, r.to, r.btn, first); // read each translation in turn
+        first = false;
+      });
     }
-    el.scrollIntoView({ behavior: "smooth", block: "end" });
   }
 
   // ---------- Typing ----------
-  Object.entries(SIDES).forEach(([side, s]) => {
-    s.form.addEventListener("submit", (e) => {
+  const typeButtons = {};
+  ORDER.forEach((lang) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.className = "l-" + lang;
+    b.textContent = LANGS[lang].name;
+    b.addEventListener("click", () => { setTypingLang(lang); textEl.focus(); });
+    typeLangsEl.appendChild(b);
+    typeButtons[lang] = b;
+  });
+
+  function setTypingLang(lang) {
+    typingLang = lang;
+    composer.className = "composer l-" + lang;
+    textEl.lang = lang;
+    textEl.placeholder = LANGS[lang].placeholder;
+    sendBtn.textContent = LANGS[lang].translate;
+    ORDER.forEach((l) => typeButtons[l].setAttribute("aria-checked", String(l === lang)));
+    saveSettings();
+  }
+
+  composer.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = textEl.value;
+    textEl.value = "";
+    handleInput(text, typingLang);
+  });
+  textEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      const text = s.text.value;
-      s.text.value = "";
-      handleInput(text, side);
-    });
-    // Enter sends, Shift+Enter makes a new line.
-    s.text.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-        e.preventDefault();
-        s.form.requestSubmit();
-      }
-    });
+      composer.requestSubmit();
+    }
   });
 
   // ---------- Speech recognition ----------
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micButtons = {};
   let recognizer = null;
-  let activeSide = null;
+  let activeMic = null;
+
+  ORDER.forEach((lang) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mic l-" + lang;
+    b.innerHTML = MIC_ICON + '<span class="mic-label"></span><small></small>';
+    b.querySelector(".mic-label").textContent = LANGS[lang].speak;
+    b.querySelector("small").textContent = LANGS[lang].name;
+    b.setAttribute("aria-label", LANGS[lang].speak + " (" + LANGS[lang].name + ")");
+    if (!Recognition) {
+      b.disabled = true;
+      b.title = "Voice input isn't supported in this browser. Use Chrome or Safari.";
+    } else {
+      b.addEventListener("click", () => {
+        if (activeMic === lang) stopListening();
+        else if (!activeMic) startListening(lang);
+      });
+    }
+    micsEl.appendChild(b);
+    micButtons[lang] = b;
+  });
 
   function stopListening() {
     if (recognizer) {
@@ -233,54 +329,57 @@
     }
   }
 
-  function startListening(side) {
-    const s = SIDES[side];
+  function startListening(lang) {
+    const L = LANGS[lang];
+    const mic = micButtons[lang];
     if (synth) synth.cancel(); // don't let the app hear itself
     const rec = new Recognition();
-    rec.lang = localeFor(s.from);
+    rec.lang = L.locale();
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 1;
 
     let finalText = "";
+    let interimText = "";
     recognizer = rec;
-    activeSide = side;
-    s.mic.classList.add("listening");
-    s.mic.querySelector("span").textContent = side === "en" ? "Listening… tap to stop" : "Escuchando… toque para parar";
-    Object.values(SIDES).forEach((o) => { if (o !== s) o.mic.disabled = true; });
-    setStatus(side === "en" ? "Listening in English…" : "Escuchando en español…");
+    activeMic = lang;
+    mic.classList.add("listening");
+    mic.querySelector(".mic-label").textContent = L.listening;
+    ORDER.forEach((l) => { if (l !== lang) micButtons[l].disabled = true; });
+    setStatus(L.listeningStatus);
 
     rec.onresult = (e) => {
-      let interim = "";
+      interimText = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
         if (r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
+        else interimText += r[0].transcript;
       }
-      s.text.value = (finalText + interim).trim();
+      setStatus("“" + (finalText + interimText).trim() + "”");
     };
 
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         setStatus("Microphone permission was blocked. Allow mic access in your browser settings.");
       } else if (e.error === "no-speech") {
-        setStatus(side === "en" ? "Didn't hear anything. Try again." : "No se escuchó nada. Intente otra vez.");
+        setStatus(L.heardNothing);
+      } else if (e.error === "language-not-supported") {
+        setStatus("Voice input for " + L.name + " isn't supported in this browser.");
       } else if (e.error !== "aborted") {
         setStatus("Speech error: " + e.error);
       }
     };
 
     rec.onend = () => {
-      s.mic.classList.remove("listening");
-      s.mic.querySelector("span").textContent = side === "en" ? "Speak" : "Hablar";
-      Object.values(SIDES).forEach((o) => { o.mic.disabled = false; });
+      mic.classList.remove("listening");
+      mic.querySelector(".mic-label").textContent = L.speak;
+      ORDER.forEach((l) => { micButtons[l].disabled = false; });
       recognizer = null;
-      activeSide = null;
-      const text = (finalText || s.text.value).trim();
+      activeMic = null;
+      const text = (finalText || interimText).trim();
       if (text) {
-        s.text.value = "";
         setStatus("");
-        handleInput(text, side);
+        handleInput(text, lang);
       }
     };
 
@@ -292,20 +391,37 @@
     }
   }
 
-  Object.entries(SIDES).forEach(([side, s]) => {
-    if (!Recognition) {
-      s.mic.disabled = true;
-      s.mic.title = "Voice input isn't supported in this browser. Use Chrome or Safari.";
-      return;
-    }
-    s.mic.addEventListener("click", () => {
-      if (activeSide === side) stopListening();
-      else if (!activeSide) startListening(side);
-    });
-  });
   if (!Recognition) {
     setStatus("Voice input isn't supported in this browser — try Chrome or Safari. Typing still works.");
   }
+
+  // ---------- Language on/off ----------
+  function applyActive() {
+    langChecks.forEach((c) => { c.checked = active.has(c.dataset.lang); });
+    ORDER.forEach((l) => {
+      micButtons[l].hidden = !active.has(l);
+      typeButtons[l].hidden = !active.has(l);
+    });
+    if (!active.has(typingLang)) typingLang = activeList()[0];
+    setTypingLang(typingLang);
+  }
+
+  langChecks.forEach((c) => c.addEventListener("change", () => {
+    const lang = c.dataset.lang;
+    if (c.checked) active.add(lang);
+    else if (active.size <= 2) {
+      c.checked = true;
+      setStatus("At least two languages must be on.");
+      return;
+    } else {
+      if (activeMic === lang) stopListening();
+      active.delete(lang);
+    }
+    setStatus("");
+    applyActive();
+  }));
+
+  applyActive();
 
   // ---------- Quick phrases ----------
   const phraseList = $("phraseList");
