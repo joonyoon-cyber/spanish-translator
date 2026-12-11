@@ -9,7 +9,9 @@ Every direction works (EN↔ES, EN↔KO, ES↔KO).
 - **Languages EN / ES / KO toggles** (top bar): turn one off to use the app as a two-language
   translator (e.g. only English ↔ Korean). At least two stay on.
 - Tap the speaker button next to any translation to hear it again.
-- **Quick phrases** (in English) for common restaurant situations (allergies, orders, cleaning, schedules).
+- **Quick phrases:** choose the language to browse the phrases in (**Phrases in**) and the language to
+  translate to and say out loud (**Translate & say in**). Tap a phrase to show and speak it. The phrases come
+  pre-translated (in `PHRASES` in `app.js`), so they work instantly, even without internet.
 - Settings: auto read-aloud on/off, Spanish accent (México / EE. UU. / España), and speaking speed.
 
 ## Use it

@@ -47,34 +47,32 @@
   const SPEAKER_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z"/></svg>';
 
+  // Quick phrases, pre-translated so they work instantly (and without internet).
   const PHRASES = [
-    "Hello! How are you?",
-    "Thank you very much.",
-    "Please wait one moment.",
-    "Can you help me, please?",
-    "Can you repeat that more slowly?",
-    "The order for table 5 is ready.",
-    "Is this dish ready to go out?",
-    "We need more clean plates.",
-    "Please clean table 3.",
-    "The customer has a nut allergy.",
-    "The customer has a gluten allergy.",
-    "No onions, please.",
-    "Sauce on the side.",
-    "This order needs to be remade.",
-    "How long until the food is ready?",
-    "We are out of this item.",
-    "Please restock the napkins.",
-    "Be careful, the floor is wet.",
-    "Can you come in early tomorrow?",
-    "What time is your break?",
-    "Great job today!",
+    { en: "Can you help me?", es: "¿Me puedes ayudar?", ko: "저 좀 도와줄 수 있어요?" },
+    { en: "Come here, please.", es: "Ven aquí, por favor.", ko: "이리 와 주세요." },
+    { en: "Let me show you.", es: "Déjame enseñarte.", ko: "제가 보여 줄게요." },
+    { en: "Do it like this.", es: "Hazlo así.", ko: "이렇게 하세요." },
+    { en: "Do it right now, please.", es: "Hazlo ahora mismo, por favor.", ko: "지금 바로 해 주세요." },
+    { en: "Do this first.", es: "Haz esto primero.", ko: "이것 먼저 하세요." },
+    { en: "Who did this?", es: "¿Quién hizo esto?", ko: "이거 누가 했어요?" },
+    { en: "Clean the men's restroom.", es: "Limpia el baño de hombres.", ko: "남자 화장실 청소해 주세요." },
+    { en: "Clean the women's restroom.", es: "Limpia el baño de mujeres.", ko: "여자 화장실 청소해 주세요." },
+    { en: "Refill the paper towels.", es: "Rellena las toallas de papel.", ko: "종이 타월 채워 주세요." },
+    { en: "Refill the soap dispenser.", es: "Rellena el dispensador de jabón.", ko: "비누 디스펜서 채워 주세요." },
+    { en: "We need more clean grills.", es: "Necesitamos más parrillas limpias.", ko: "깨끗한 그릴이 더 필요해요." },
+    { en: "We need more clean forks.", es: "Necesitamos más tenedores limpios.", ko: "깨끗한 포크가 더 필요해요." },
+    { en: "We need more clean spoons.", es: "Necesitamos más cucharas limpias.", ko: "깨끗한 숟가락이 더 필요해요." },
+    { en: "We need more clean tongs.", es: "Necesitamos más pinzas limpias.", ko: "깨끗한 집게가 더 필요해요." },
+    { en: "We need more clean scissors.", es: "Necesitamos más tijeras limpias.", ko: "깨끗한 가위가 더 필요해요." },
   ];
 
   // ---------- State & settings ----------
   const SETTINGS_KEY = "translator.settings.v2";
   let active = new Set(ORDER);
   let typingLang = "en";
+  let phraseFrom = "en";
+  let phraseTo = "es";
 
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
@@ -86,6 +84,8 @@
       if (a.length >= 2) active = new Set(a);
     }
     if (LANGS[saved.typingLang]) typingLang = saved.typingLang;
+    if (LANGS[saved.phraseFrom]) phraseFrom = saved.phraseFrom;
+    if (LANGS[saved.phraseTo] && saved.phraseTo !== phraseFrom) phraseTo = saved.phraseTo;
   } catch (_) { /* ignore */ }
 
   const saveSettings = () => {
@@ -96,6 +96,8 @@
         rate: rateEl.value,
         active: Array.from(active),
         typingLang,
+        phraseFrom,
+        phraseTo,
       }));
     } catch (_) { /* ignore */ }
   };
@@ -199,10 +201,13 @@
   }, { capture: true });
 
   // ---------- Conversation ----------
-  async function handleInput(text, from) {
+  // opts.targets: languages to translate into (default: other active languages)
+  // opts.known: ready-made translations { lang: text }; opts.speak: force read-aloud
+  async function handleInput(text, from, opts = {}) {
     text = (text || "").trim();
     if (!text) return;
-    const targets = targetsFor(from);
+    const known = opts.known || {};
+    const targets = opts.targets || targetsFor(from);
     if (!targets.length) return;
 
     emptyState.hidden = true;
@@ -230,7 +235,8 @@
       btn.setAttribute("aria-label", LANGS[to].readAloud);
       card.appendChild(row);
 
-      return translate(text, from, to).then((result) => {
+      const job = known[to] ? Promise.resolve(known[to]) : translate(text, from, to);
+      return job.then((result) => {
         row.classList.remove("pending");
         out.textContent = result;
         btn.hidden = false;
@@ -250,7 +256,7 @@
 
     const results = await Promise.all(jobs);
     card.scrollIntoView({ behavior: "smooth", block: "end" });
-    if (autoSpeakEl.checked) {
+    if (opts.speak || autoSpeakEl.checked) {
       let first = true;
       results.forEach((r) => {
         if (!r) return;
@@ -425,13 +431,39 @@
 
   // ---------- Quick phrases ----------
   const phraseList = $("phraseList");
-  PHRASES.forEach((p) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = p;
-    b.addEventListener("click", () => handleInput(p, "en"));
-    phraseList.appendChild(b);
+  const phraseFromEl = $("phraseFrom");
+  const phraseToEl = $("phraseTo");
+  ORDER.forEach((l) => {
+    phraseFromEl.add(new Option(LANGS[l].name, l));
+    phraseToEl.add(new Option(LANGS[l].name, l));
   });
+
+  function renderPhrases() {
+    // Target can't be the same as the browsing language.
+    if (phraseTo === phraseFrom) phraseTo = ORDER.find((l) => l !== phraseFrom);
+    phraseFromEl.value = phraseFrom;
+    phraseToEl.value = phraseTo;
+    Array.from(phraseToEl.options).forEach((o) => { o.disabled = o.value === phraseFrom; });
+    phraseList.className = "phrase-list l-" + phraseFrom;
+    phraseList.replaceChildren(...PHRASES.map((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.lang = phraseFrom;
+      b.textContent = p[phraseFrom];
+      b.addEventListener("click", () =>
+        handleInput(p[phraseFrom], phraseFrom, {
+          targets: [phraseTo],
+          known: { [phraseTo]: p[phraseTo] },
+          speak: true,
+        }));
+      return b;
+    }));
+    saveSettings();
+  }
+
+  phraseFromEl.addEventListener("change", () => { phraseFrom = phraseFromEl.value; renderPhrases(); });
+  phraseToEl.addEventListener("change", () => { phraseTo = phraseToEl.value; renderPhrases(); });
+  renderPhrases();
 
   // ---------- Clear ----------
   $("clearBtn").addEventListener("click", () => {
