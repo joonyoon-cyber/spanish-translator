@@ -1,6 +1,6 @@
 // Caches the app shell so it opens quickly. Translation still needs internet.
-const CACHE = "translator-v10";
-const ASSETS = ["./", "index.html", "style.css", "app.js", "manifest.json", "icons/icon.svg"];
+const CACHE = "translator-v11";
+const ASSETS = ["./", "index.html", "style.css", "app.js", "manifest.json", "favicon.ico", "icons/favicon-32.png", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

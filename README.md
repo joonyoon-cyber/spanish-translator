@@ -54,5 +54,5 @@ Then open http://localhost:8000. (Microphones only work on `localhost` or `https
 - `index.html` – page layout
 - `style.css` – styling
 - `app.js` – speech recognition, translation, read-aloud
-- `sw.js`, `manifest.json`, `icons/` – lets it be installed on a phone home screen
+- `sw.js`, `manifest.json`, `favicon.ico`, `icons/` – app icon, and lets it be installed on a phone home screen
 - `.github/workflows/pages.yml` – deploys to GitHub Pages on every push to `main`
