@@ -1,5 +1,5 @@
 // Caches the app shell so it opens quickly. Translation still needs internet.
-const CACHE = "translator-v9";
+const CACHE = "translator-v10";
 const ASSETS = ["./", "index.html", "style.css", "app.js", "manifest.json", "icons/icon.svg"];
 
 self.addEventListener("install", (e) => {

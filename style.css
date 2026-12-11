@@ -112,7 +112,6 @@ main {
 .msg .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--c); font-weight: 700; margin-bottom: 2px; }
 .msg .original { color: var(--muted); font-size: 0.95rem; margin-bottom: 6px; }
 .fixed { font-size: 0.75rem; color: var(--muted); margin: -2px 0 6px; }
-.fixed s { opacity: .8; }
 .tr { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--line); }
 .tr .tag {
   flex: none; font-size: 0.7rem; font-weight: 700; color: var(--c);

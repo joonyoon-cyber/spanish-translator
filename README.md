@@ -15,7 +15,7 @@ Every direction works (EN↔ES, EN↔KO, ES↔KO).
   translate to and say out loud (**Translate & say in**). Tap a phrase to show and speak it. The phrases come
   pre-translated (in `PHRASES` in `app.js`), so they work instantly, even without internet.
 - **Fix grammar before translating** (top bar, on by default): English and Spanish are cleaned up first with
-  the free [LanguageTool](https://languagetool.org) checker, and the card shows what was changed. Korean isn't
+  the free [LanguageTool](https://languagetool.org) checker. The card quietly shows the corrected sentence (no "you made a mistake" note). Korean isn't
   supported by LanguageTool, so it's translated as-is. If the checker is unreachable, the text is translated unchanged.
 - Settings: auto read-aloud on/off, Spanish accent (México / EE. UU. / España), and speaking speed (a slider from 0.5× to 1.5×, default 0.85×).
 

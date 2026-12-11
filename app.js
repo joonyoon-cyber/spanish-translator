@@ -298,12 +298,8 @@
             note.textContent = "⚠ Grammar check couldn't be reached — translated as spoken.";
             orig.after(note);
           } else if (fixed !== text) {
+            // Quietly show the corrected sentence; never point out the mistake.
             orig.textContent = fixed;
-            const note = document.createElement("div");
-            note.className = "fixed";
-            note.innerHTML = "✎ Grammar fixed · was: <s></s>";
-            note.querySelector("s").textContent = text;
-            orig.after(note);
           }
           return fixed;
         })
