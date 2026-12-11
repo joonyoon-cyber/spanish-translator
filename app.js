@@ -168,11 +168,12 @@
   // LanguageTool supports English and Spanish. It has no Korean, so Korean is sent as-is.
   const GRAMMAR_LANG = { en: "en-US", es: "es" };
 
+  // Resolves to { text, failed }.
   async function fixGrammar(text, lang) {
     const ltLang = GRAMMAR_LANG[lang];
-    if (!ltLang) return text;
+    if (!ltLang) return { text, failed: false };
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const timer = setTimeout(() => ctrl.abort(), 6000);
     try {
       const res = await fetch("https://api.languagetool.org/v2/check", {
         method: "POST",
@@ -201,10 +202,10 @@
         out = out.slice(0, m.offset) + m.replacements[0].value + out.slice(m.offset + m.length);
         lastStart = m.offset;
       }
-      return out.trim() || text;
+      return { text: out.trim() || text, failed: false };
     } catch (err) {
       console.warn("Grammar check skipped:", err);
-      return text; // never block translation because of the grammar check
+      return { text, failed: true }; // never block translation because of the grammar check
     } finally {
       clearTimeout(timer);
     }
@@ -290,8 +291,13 @@
     // Quick phrases are already correct; everything else can be cleaned up first.
     const checkGrammar = grammarEl.checked && !opts.known && GRAMMAR_LANG[from];
     const source = checkGrammar
-      ? fixGrammar(text, from).then((fixed) => {
-          if (fixed !== text) {
+      ? fixGrammar(text, from).then(({ text: fixed, failed }) => {
+          if (failed) {
+            const note = document.createElement("div");
+            note.className = "fixed";
+            note.textContent = "⚠ Grammar check couldn't be reached — translated as spoken.";
+            orig.after(note);
+          } else if (fixed !== text) {
             orig.textContent = fixed;
             const note = document.createElement("div");
             note.className = "fixed";
