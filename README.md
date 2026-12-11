@@ -1,7 +1,7 @@
 # Restaurant Translator · English · Español · 한국어
 
 A simple web app for talking with coworkers at a restaurant in **English, Spanish and Korean**.
-Every direction works (EN↔ES, EN↔KO, ES↔KO).
+Every direction works (EN↔ES, EN↔KR, ES↔KR).
 
 - **Mic buttons:** tap **Speak** (English), **Hablar** (Español) or **말하기** (한국어) and talk.
   It keeps listening, even through pauses, until you **tap the same button again**. Then what you said

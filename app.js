@@ -18,7 +18,7 @@
       readAloud: "Leer en voz alta",
     },
     ko: {
-      name: "한국어", tag: "KO", locale: () => "ko-KR",
+      name: "한국어", tag: "KR", locale: () => "ko-KR",
       speak: "말하기", listening: "듣는 중… 눌러서 중지", translate: "번역",
       placeholder: "한국어로 입력하세요…", translating: "번역 중…",
       heardNothing: "아무 소리도 들리지 않았어요. 다시 시도하세요.", listeningStatus: "한국어로 듣는 중…",
