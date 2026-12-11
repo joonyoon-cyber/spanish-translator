@@ -128,7 +128,10 @@ main {
   background: var(--soft); color: var(--c); cursor: pointer;
 }
 .speak svg { width: 22px; height: 22px; fill: currentColor; }
-.speak.speaking { outline: 3px solid currentColor; }
+.speak .ic-stop { display: none; }
+.speak.speaking { background: var(--c); color: #fff; }
+.speak.speaking .ic-play { display: none; }
+.speak.speaking .ic-stop { display: block; }
 
 /* Quick phrases */
 .phrases {

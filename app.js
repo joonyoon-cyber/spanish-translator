@@ -46,7 +46,8 @@
   const MIC_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>';
   const SPEAKER_ICON =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z"/></svg>';
+    '<svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z"/></svg>' +
+    '<svg class="ic-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
   // Quick phrases, pre-translated so they work instantly (and without internet).
   const PHRASES = [
@@ -230,13 +231,15 @@
       pool.find((v) => v.localService) || pool[0] || null;
   }
 
+  function stopSpeaking() {
+    if (synth) synth.cancel();
+    document.querySelectorAll(".speak.speaking").forEach((b) => b.classList.remove("speaking"));
+  }
+
   // Queue an utterance. Pass interrupt=true to stop whatever is playing first.
   function speak(text, lang, btn, interrupt) {
     if (!synth) { setStatus("Read-aloud is not supported in this browser."); return; }
-    if (interrupt) {
-      synth.cancel();
-      document.querySelectorAll(".speak.speaking").forEach((b) => b.classList.remove("speaking"));
-    }
+    if (interrupt) stopSpeaking();
     const u = new SpeechSynthesisUtterance(text);
     const locale = LANGS[lang].locale();
     u.lang = locale;
@@ -318,7 +321,11 @@
         row.classList.remove("pending");
         out.textContent = result;
         btn.hidden = false;
-        btn.addEventListener("click", () => speak(result, to, btn, true));
+        btn.addEventListener("click", () => {
+          // Tap while it's reading this one = stop. Otherwise read it (from the start).
+          if (btn.classList.contains("speaking")) stopSpeaking();
+          else speak(result, to, btn, true);
+        });
         return { result, to, btn };
       }).catch((err) => {
         console.error(err);

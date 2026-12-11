@@ -9,7 +9,8 @@ Every direction works (EN↔ES, EN↔KO, ES↔KO).
 - **Typing:** pick the language you're typing in (English / Español / 한국어), type, press Translate.
 - **Translate between** (top bar): choose all three languages, or just one pair
   (English ⇄ Español, English ⇄ 한국어, Español ⇄ 한국어).
-- Tap the speaker button next to any translation to hear it again.
+- Tap the speaker button next to any translation to hear it again. While it plays, the button turns into a
+  stop (■) button — tap it again to stop.
 - **Quick phrases:** choose the language to browse the phrases in (**Phrases in**) and the language to
   translate to and say out loud (**Translate & say in**). Tap a phrase to show and speak it. The phrases come
   pre-translated (in `PHRASES` in `app.js`), so they work instantly, even without internet.
