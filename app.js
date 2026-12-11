@@ -33,6 +33,7 @@
   const emptyState = $("emptyState");
   const statusEl = $("status");
   const autoSpeakEl = $("autoSpeak");
+  const grammarEl = $("grammarCheck");
   const esLocaleEl = $("esLocale");
   const rateEl = $("rate");
   const langModeEl = $("langMode");
@@ -77,6 +78,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
     if (typeof saved.autoSpeak === "boolean") autoSpeakEl.checked = saved.autoSpeak;
+    if (typeof saved.grammar === "boolean") grammarEl.checked = saved.grammar;
     if (saved.esLocale) esLocaleEl.value = saved.esLocale;
     if (saved.rate) rateEl.value = saved.rate;
     if (Array.isArray(saved.active)) {
@@ -92,6 +94,7 @@
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
         autoSpeak: autoSpeakEl.checked,
+        grammar: grammarEl.checked,
         esLocale: esLocaleEl.value,
         rate: rateEl.value,
         active: Array.from(active),
@@ -101,7 +104,7 @@
       }));
     } catch (_) { /* ignore */ }
   };
-  [autoSpeakEl, esLocaleEl, rateEl].forEach((el) => el.addEventListener("change", saveSettings));
+  [autoSpeakEl, grammarEl, esLocaleEl, rateEl].forEach((el) => el.addEventListener("change", saveSettings));
 
   const activeList = () => ORDER.filter((l) => active.has(l));
   const targetsFor = (from) => activeList().filter((l) => l !== from);
@@ -142,8 +145,60 @@
     try {
       return await translateGoogle(text, from, to);
     } catch (err) {
-      console.warn("Primary translator failed, trying backup:", err);
+      console.warn("Primary translator failed, retrying:", err);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      return await translateGoogle(text, from, to);
+    } catch (err) {
+      console.warn("Primary translator failed again, trying backup:", err);
       return await translateMyMemory(text, from, to);
+    }
+  }
+
+  // ---------- Grammar check (LanguageTool) ----------
+  // LanguageTool supports English and Spanish. It has no Korean, so Korean is sent as-is.
+  const GRAMMAR_LANG = { en: "en-US", es: "es" };
+
+  async function fixGrammar(text, lang) {
+    const ltLang = GRAMMAR_LANG[lang];
+    if (!ltLang) return text;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    try {
+      const res = await fetch("https://api.languagetool.org/v2/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ text, language: ltLang }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      // Apply the top suggestion of each issue, from the end so offsets stay valid.
+      const matches = (data.matches || [])
+        .filter((m) => m.replacements && m.replacements.length)
+        .filter((m) => {
+          // Don't "correct" codes or names like A3, B12, or mid-sentence capitalised words.
+          if (m.rule && m.rule.issueType === "misspelling") {
+            const word = text.substr(m.offset, m.length);
+            if (/\d/.test(word) || (m.offset > 0 && /^[A-ZÁÉÍÓÚÑ]/.test(word))) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.offset - a.offset);
+      let out = text;
+      let lastStart = Infinity;
+      for (const m of matches) {
+        if (m.offset + m.length > lastStart) continue; // skip overlapping fixes
+        out = out.slice(0, m.offset) + m.replacements[0].value + out.slice(m.offset + m.length);
+        lastStart = m.offset;
+      }
+      return out.trim() || text;
+    } catch (err) {
+      console.warn("Grammar check skipped:", err);
+      return text; // never block translation because of the grammar check
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -222,6 +277,22 @@
     orig.textContent = text;
     card.append(label, orig);
 
+    // Quick phrases are already correct; everything else can be cleaned up first.
+    const checkGrammar = grammarEl.checked && !opts.known && GRAMMAR_LANG[from];
+    const source = checkGrammar
+      ? fixGrammar(text, from).then((fixed) => {
+          if (fixed !== text) {
+            orig.textContent = fixed;
+            const note = document.createElement("div");
+            note.className = "fixed";
+            note.innerHTML = "✎ Grammar fixed · was: <s></s>";
+            note.querySelector("s").textContent = text;
+            orig.after(note);
+          }
+          return fixed;
+        })
+      : Promise.resolve(text);
+
     const jobs = targets.map((to) => {
       const row = document.createElement("div");
       row.className = "tr pending l-" + to;
@@ -235,7 +306,7 @@
       btn.setAttribute("aria-label", LANGS[to].readAloud);
       card.appendChild(row);
 
-      const job = known[to] ? Promise.resolve(known[to]) : translate(text, from, to);
+      const job = known[to] ? Promise.resolve(known[to]) : source.then((t) => translate(t, from, to));
       return job.then((result) => {
         row.classList.remove("pending");
         out.textContent = result;
