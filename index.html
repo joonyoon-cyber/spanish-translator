@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6f5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Translator">
+  <title>Restaurant Translator · English ⇄ Español</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>English <span aria-hidden="true">⇄</span> Español</h1>
+    <div class="settings">
+      <label class="toggle">
+        <input type="checkbox" id="autoSpeak" checked>
+        <span>Read aloud automatically</span>
+      </label>
+      <label class="select">
+        <span>Spanish accent</span>
+        <select id="esLocale">
+          <option value="es-MX">México</option>
+          <option value="es-US">EE. UU.</option>
+          <option value="es-ES">España</option>
+        </select>
+      </label>
+      <label class="select">
+        <span>Speed</span>
+        <select id="rate">
+          <option value="0.8">Slow</option>
+          <option value="0.95" selected>Normal</option>
+          <option value="1.1">Fast</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section class="conversation" id="conversation" aria-live="polite">
+      <p class="empty" id="emptyState">
+        Tap a microphone and speak, or type below.<br>
+        <span lang="es">Toque un micrófono y hable, o escriba abajo.</span>
+      </p>
+    </section>
+
+    <details class="phrases">
+      <summary>Quick phrases</summary>
+      <div class="phrase-list" id="phraseList"></div>
+    </details>
+
+    <section class="panels">
+      <form class="panel en" id="enForm" autocomplete="off">
+        <div class="panel-head">
+          <span class="who">Me · English</span>
+          <button type="button" class="mic" id="enMic" aria-label="Speak in English">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+            <span>Speak</span>
+          </button>
+        </div>
+        <div class="input-row">
+          <textarea id="enText" rows="2" placeholder="Type in English…" lang="en"></textarea>
+          <button type="submit" class="send">Translate</button>
+        </div>
+      </form>
+
+      <form class="panel es" id="esForm" autocomplete="off">
+        <div class="panel-head">
+          <span class="who">Personal · Español</span>
+          <button type="button" class="mic" id="esMic" aria-label="Hablar en español">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+            <span>Hablar</span>
+          </button>
+        </div>
+        <div class="input-row">
+          <textarea id="esText" rows="2" placeholder="Escriba en español…" lang="es"></textarea>
+          <button type="submit" class="send">Traducir</button>
+        </div>
+      </form>
+    </section>
+
+    <p class="status" id="status" role="status"></p>
+    <button type="button" class="clear" id="clearBtn">Clear conversation</button>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
