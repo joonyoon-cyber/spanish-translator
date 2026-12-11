@@ -16,7 +16,7 @@ Every direction works (EN↔ES, EN↔KO, ES↔KO).
 - **Fix grammar before translating** (top bar, on by default): English and Spanish are cleaned up first with
   the free [LanguageTool](https://languagetool.org) checker, and the card shows what was changed. Korean isn't
   supported by LanguageTool, so it's translated as-is. If the checker is unreachable, the text is translated unchanged.
-- Settings: auto read-aloud on/off, Spanish accent (México / EE. UU. / España), and speaking speed.
+- Settings: auto read-aloud on/off, Spanish accent (México / EE. UU. / España), and speaking speed (a slider from 0.5× to 1.5×, default 0.85×).
 
 ## Use it
 

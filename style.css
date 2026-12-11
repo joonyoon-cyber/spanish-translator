@@ -68,6 +68,9 @@ body {
 .settings .toggle input:checked ~ .state { background: #7fe0b5; color: #0d3b2e; }
 .settings .toggle input:checked ~ .state::after { content: "ON"; }
 
+.settings .speed { flex: 1 1 260px; }
+.settings .speed input[type=range] { flex: 1; min-width: 120px; accent-color: #7fe0b5; height: 28px; }
+.settings .speed output { min-width: 3.2em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .settings .mode select { font-weight: 700; padding: 5px 8px; }
 
 main {

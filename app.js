@@ -80,7 +80,8 @@
     if (typeof saved.autoSpeak === "boolean") autoSpeakEl.checked = saved.autoSpeak;
     if (typeof saved.grammar === "boolean") grammarEl.checked = saved.grammar;
     if (saved.esLocale) esLocaleEl.value = saved.esLocale;
-    if (saved.rate) rateEl.value = saved.rate;
+    // "0.95" was the old "Normal" default; move it to the new, slower default.
+    if (saved.rate && saved.rate !== "0.95") rateEl.value = saved.rate;
     if (Array.isArray(saved.active)) {
       const a = saved.active.filter((l) => LANGS[l]);
       if (a.length >= 2) active = new Set(a);
@@ -105,6 +106,12 @@
     } catch (_) { /* ignore */ }
   };
   [autoSpeakEl, grammarEl, esLocaleEl, rateEl].forEach((el) => el.addEventListener("change", saveSettings));
+
+  // Speed slider: show the value next to it.
+  const rateValueEl = $("rateValue");
+  const showRate = () => { rateValueEl.textContent = parseFloat(rateEl.value).toFixed(2).replace(/0$/, "") + "×"; };
+  rateEl.addEventListener("input", showRate);
+  showRate();
 
   const activeList = () => ORDER.filter((l) => active.has(l));
   const targetsFor = (from) => activeList().filter((l) => l !== from);
@@ -235,7 +242,7 @@
     u.lang = locale;
     const v = pickVoice(locale);
     if (v) u.voice = v;
-    u.rate = parseFloat(rateEl.value) || 1;
+    u.rate = parseFloat(rateEl.value) || 0.85;
     if (btn) {
       u.onstart = () => btn.classList.add("speaking");
       const done = () => btn.classList.remove("speaking");
@@ -419,6 +426,7 @@
 
     let committed = "";   // text from earlier (auto-restarted) sessions
     let sessionText = ""; // text from the current session
+    let shown = "";       // exactly what is on screen; this is what gets translated
     let quickEnds = 0;    // sessions that died immediately (to avoid a restart loop)
     let fatal = false;
     stopRequested = false;
@@ -436,7 +444,7 @@
       ORDER.forEach((l) => { micButtons[l].disabled = false; });
       recognizer = null;
       activeMic = null;
-      const text = joined();
+      const text = shown;
       if (text) {
         setStatus("");
         handleInput(text, lang);
@@ -459,8 +467,18 @@
         // Rebuild this session's text from all its results (avoids duplicates).
         let t = "";
         for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + " ";
+        const before = sessionText;
         sessionText = t;
-        setStatus("“" + joined() + "”");
+        const next = joined();
+        // After "stop" is tapped, some browsers (iPhone Safari) send one more
+        // result that can undo the corrections already shown. Only accept late
+        // results that add words to what's on screen, never ones that replace it.
+        if (stopRequested && shown && !next.startsWith(shown)) {
+          sessionText = before;
+          return;
+        }
+        shown = next;
+        setStatus("“" + shown + "”");
       };
 
       rec.onerror = (e) => {
@@ -478,7 +496,7 @@
       };
 
       rec.onend = () => {
-        committed = joined();
+        committed = shown;
         sessionText = "";
         quickEnds = Date.now() - startedAt < 1000 ? quickEnds + 1 : 0;
         if (stopRequested || fatal || quickEnds >= 5) {
