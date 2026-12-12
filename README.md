@@ -7,7 +7,9 @@ Every direction works (EN↔ES, EN↔KR, ES↔KR).
   It keeps listening, even through pauses, until you **tap the same button again**. Then what you said
   is translated into the other languages in use and read aloud.
 - **Typing:** pick the language you're typing in (English / Español / 한국어), type, press Translate.
-- **Translate between** (top bar): choose all three languages, or just one pair
+- **Settings** are tucked away behind the **⚙** button in the top bar (it shows the languages in use, e.g.
+  `EN ⇄ ES`); tap it to open or close them.
+- **Translate between** (settings): choose all three languages, or just one pair
   (English ⇄ Español, English ⇄ 한국어, Español ⇄ 한국어).
 - Tap the speaker button next to any translation to hear it again. While it plays, the button turns into a
   stop (■) button — tap it again to stop.

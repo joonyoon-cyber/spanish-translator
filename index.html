@@ -16,8 +16,16 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>English · Español · 한국어</h1>
-    <div class="settings">
+    <div class="topbar-row">
+      <h1>English · Español · 한국어</h1>
+      <button type="button" class="settings-btn" id="settingsBtn" aria-expanded="false" aria-controls="settings">
+        <span aria-hidden="true">⚙</span>
+        <span class="summary" id="settingsSummary"></span>
+        <span class="chev" aria-hidden="true">▾</span>
+        <span class="visually-hidden">Settings</span>
+      </button>
+    </div>
+    <div class="settings" id="settings" hidden>
       <label class="select mode">
         <span>Translate between</span>
         <select id="langMode">

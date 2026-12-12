@@ -599,6 +599,28 @@
     setStatus("");
   });
 
+  // ---------- Collapsible settings ----------
+  const settingsEl = $("settings");
+  const settingsBtn = $("settingsBtn");
+  const settingsSummary = $("settingsSummary");
+  const OPEN_KEY = "translator.settingsOpen";
+
+  function updateSummary() {
+    const pair = activeList().map((l) => LANGS[l].tag).join(" ⇄ ");
+    settingsSummary.textContent = settingsEl.hidden ? pair : "Close";
+  }
+  function setSettingsOpen(open) {
+    settingsEl.hidden = !open;
+    settingsBtn.setAttribute("aria-expanded", String(open));
+    try { localStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch (_) { /* ignore */ }
+    updateSummary();
+  }
+  settingsBtn.addEventListener("click", () => setSettingsOpen(settingsEl.hidden));
+  langModeEl.addEventListener("change", updateSummary);
+  let startOpen = false;
+  try { startOpen = localStorage.getItem(OPEN_KEY) === "1"; } catch (_) { /* ignore */ }
+  setSettingsOpen(startOpen);
+
   // ---------- Offline shell ----------
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
